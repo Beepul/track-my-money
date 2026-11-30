@@ -11,3 +11,16 @@ export function formatIconName (icon: string) {
         .replace(/-/g, " ")
         .replace(/\b\w/g, (char) => char.toUpperCase());
 };
+
+export function getProfileImageUrl(
+    image?: string | null
+): string | null {
+    if (!image) return null;
+
+    // Google profile images
+    if (/^https?:\/\//i.test(image)) {
+        return image;
+    }
+
+    return `${process.env.NEXT_PUBLIC_API_BASE_URL}/uploads/profile/${encodeURIComponent(image)}`;
+}

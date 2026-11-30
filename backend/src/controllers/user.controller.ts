@@ -678,18 +678,18 @@ const linkGoogleAccount = catchAsync(
 );
 
 
-
 const uploadProfileImage = catchAsync(
     async (req: Request, res: Response, next: NextFunction) => {
         const userId = req.userInfo?.id;
 
-        // Delete the newly uploaded file if an error occurs
+        // Delete newly uploaded file when an error occurs
         const deleteUploadedFile = async () => {
             if (req.file) {
                 await fs.promises.unlink(req.file.path).catch(() => {});
             }
         };
 
+        // 1. Check authentication
         if (!userId) {
             await deleteUploadedFile();
 
@@ -699,6 +699,7 @@ const uploadProfileImage = catchAsync(
             });
         }
 
+        // 2. Check uploaded image
         if (!req.file) {
             return res.status(400).json({
                 success: false,
@@ -706,97 +707,74 @@ const uploadProfileImage = catchAsync(
             });
         }
 
-        const user = await prisma.user.findUnique({
-            where: { id: userId },
-        });
-
-        if (!user) {
-            await deleteUploadedFile();
-
-            return res.status(404).json({
-                success: false,
-                message: "User not found.",
-            });
-        }
-
-        const backendUrl = process.env.BACKEND_PUBLIC_URL;
-
-        if (!backendUrl) {
-            await deleteUploadedFile();
-
-            return res.status(500).json({
-                success: false,
-                message: "Backend public URL is not configured.",
-            });
-        }
-
-        // Generate the image URL using your existing uploads/profile folder
-        const imageUrl = `${backendUrl.replace(/\/$/, "")}/api/v1/uploads/profile/${req.file.filename}`;
-
         try {
-            await prisma.user.update({
-                where: { id: userId },
-                data: {
-                    image: imageUrl,
+            // 3. Find existing user
+            const user = await prisma.user.findUnique({
+                where: {
+                    id: userId,
+                },
+                select: {
+                    id: true,
+                    image: true,
                 },
             });
 
-            // Remove previous locally uploaded profile image
-            if (user.image) {
-                try {
-                    const previousUrl = new URL(user.image);
-                    const baseUrl = new URL(backendUrl);
+            if (!user) {
+                await deleteUploadedFile();
 
-                    const profilePrefix = "/api/v1/uploads/profile/";
-
-                    if (
-                        previousUrl.origin === baseUrl.origin &&
-                        previousUrl.pathname.startsWith(profilePrefix)
-                    ) {
-                        const filename = previousUrl.pathname.slice(
-                            profilePrefix.length
-                        );
-
-                        // Only allow a single filename, not nested paths
-                        if (
-                            filename &&
-                            filename === path.basename(filename)
-                        ) {
-                            const previousImagePath = path.resolve(
-                                process.cwd(),
-                                "uploads",
-                                "profile",
-                                filename
-                            );
-
-                            // Never delete the newly uploaded file
-                            if (
-                                previousImagePath !== path.resolve(req.file.path)
-                            ) {
-                                await fs.promises
-                                    .unlink(previousImagePath)
-                                    .catch(() => {});
-                            }
-                        }
-                    }
-                } catch {
-                    // Ignore invalid or external image URLs
-                }
+                return res.status(404).json({
+                    success: false,
+                    message: "User not found.",
+                });
             }
 
+            // 4. Save only the filename in database
+            const imageFilename = req.file.filename;
+
+            await prisma.user.update({
+                where: {
+                    id: userId,
+                },
+                data: {
+                    image: imageFilename,
+                },
+            });
+
+            // 5. Delete the previous locally uploaded image
+            // Ignore external images such as Google profile pictures
+            if (
+                user.image &&
+                !/^https?:\/\//i.test(user.image) &&
+                user.image === path.basename(user.image) &&
+                user.image !== imageFilename
+            ) {
+                const previousImagePath = path.resolve(
+                    process.cwd(),
+                    "uploads",
+                    "profile",
+                    user.image
+                );
+
+                await fs.promises
+                    .unlink(previousImagePath)
+                    .catch(() => {});
+            }
+
+            // 6. Return filename to frontend
             return res.status(200).json({
-                success: true,
+                result: {
+                    image: imageFilename,
+                },
+                meta: null,
                 message: "Profile image uploaded successfully.",
-                image: imageUrl,
             });
         } catch (error) {
+            // Remove newly uploaded file if database operation fails
             await deleteUploadedFile();
             throw error;
         }
     }
 );
-
-
 
 
 

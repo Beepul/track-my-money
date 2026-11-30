@@ -82,7 +82,7 @@ export async function uploadProfileImageAction(
         return {
             success: true,
             message: "Profile image updated successfully.",
-            image: data.image,
+            image: data.result?.image
         };
     } catch {
         return {

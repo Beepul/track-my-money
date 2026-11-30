@@ -1,6 +1,7 @@
+import "dotenv/config";
+
 import express, { NextFunction, Request, Response } from 'express';
 import morgan from 'morgan'
-import dotenv from 'dotenv';
 import cookieParser from 'cookie-parser'
 import { errorHandler } from './middlewares/error.middleware';
 import mainRouter from './routes'
@@ -9,7 +10,6 @@ import multer from 'multer';
 import prisma from './config/prisma.client';
 import { verifySMTP } from './config/mailer.config';
 
-dotenv.config();
 
 const app = express();
 const port = process.env.PORT || 5000;

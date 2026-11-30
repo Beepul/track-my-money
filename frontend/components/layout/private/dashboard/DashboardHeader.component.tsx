@@ -15,6 +15,7 @@ import ThemeToggler from "../ui/ThemeToggler.component";
 import { User } from "@/app/dashboard/api";
 import { useApp } from "@/app/context/AppProvider";
 import DashboardPeriodSelector from "./DashboardPeriodSelector.component";
+import { getProfileImageUrl } from "@/lib/utils";
 
 
 
@@ -43,6 +44,8 @@ export default function DashboardHeader({user}: {user: User}) {
       router.push(`/dashboard?period=${value}`);
     });
   };
+
+  const profileImage = getProfileImageUrl(user.image);
 
 
   console.log(user)
@@ -83,9 +86,9 @@ export default function DashboardHeader({user}: {user: User}) {
           <DropdownMenu>
             <DropdownMenuTrigger className="cursor-pointer">
               <div className="flex items-center gap-3">
-                {user.image ? (
+                {profileImage ? (
                   <Image
-                    src={user.image}
+                    src={profileImage}
                     alt={`${user.first_name}'s profile`}
                     width={40}
                     height={40}

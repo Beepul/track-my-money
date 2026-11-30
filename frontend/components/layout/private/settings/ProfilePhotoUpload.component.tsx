@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { uploadProfileImageAction } from "@/app/dashboard/settings/account/upload-image-actions";
+import { getProfileImageUrl } from "@/lib/utils";
 
 type Props = {
     firstName: string;
@@ -92,6 +93,7 @@ export default function ProfilePhotoUpload({
             toast.success(result.message);
             router.refresh();
         } catch {
+            console.error("[PROFILE IMAGE UPLOAD]", error);
             setError("Unable to upload image.");
         } finally {
             setPreview("");
@@ -100,7 +102,7 @@ export default function ProfilePhotoUpload({
         }
     };
 
-    const imageSrc = preview || currentImage;
+    const imageSrc = preview || getProfileImageUrl(currentImage);
 
     return (
         <div className="mb-6 flex flex-col items-center gap-4 lg:mb-0">
@@ -108,21 +110,20 @@ export default function ProfilePhotoUpload({
                 preview ? (
                     <img
                         src={preview}
-                        alt="Profile image preview"
-                        className="h-[100px] w-[100px] rounded-full border border-border object-cover"
+                        alt="Profile preview"
+                        className="h-[100px] w-[100px] rounded-full object-cover"
                     />
                 ) : (
                     <Image
                         src={imageSrc}
-                        alt={`${firstName}'s profile`}
+                        alt="Profile"
                         width={100}
                         height={100}
-                        className="h-[100px] w-[100px] rounded-full border border-border object-cover"
-                        referrerPolicy="no-referrer"
+                        className="h-[100px] w-[100px] rounded-full object-cover"
                     />
                 )
             ) : (
-                <div className="flex h-[100px] w-[100px] items-center justify-center rounded-full bg-t2m-primary text-3xl font-semibold text-white">
+                <div className="flex h-[100px] w-[100px] items-center justify-center rounded-full bg-t2m-primary text-white">
                     {initials}
                 </div>
             )}
