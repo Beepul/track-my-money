@@ -17,6 +17,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import DeleteCategoryDialog from "./DeleteCategoryDialog.component";
 import { formatIconName } from "@/lib/utils";
+import Image from "next/image";
 
 type Category = {
     id: string;
@@ -105,11 +106,14 @@ export default function CategoryTable({ data }: CategoryTableProps) {
                                 className="border-border hover:bg-accent/40 transition-colors"
                             >
                                 <TableCell>
-                                    <div className="h-9 w-9 rounded-md border border-border bg-muted/30 flex items-center justify-center">
-                                        <img
-                                            src={`http://localhost:5000/api/v1/uploads/catIcons/${cat.icon}`}
-                                            alt={cat.name}
-                                            className="h-5 w-5 object-contain"
+                                    <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-md border border-border bg-white">
+                                        <Image
+                                            src={`${process.env.NEXT_PUBLIC_API_BASE_URL}/uploads/catIcons/${cat.icon}`}
+                                            alt={formatIconName(cat.name)}
+                                            width={24}
+                                            height={24}
+                                            unoptimized
+                                            className="h-6 w-6 object-contain"
                                         />
                                     </div>
                                 </TableCell>

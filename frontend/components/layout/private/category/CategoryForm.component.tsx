@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { formatIconName } from "@/lib/utils";
-import { Tags } from "lucide-react";
+import { Search, Tags, X } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
@@ -50,11 +50,19 @@ export default function CategoryForm({
         initialState
     );
 
+    const [iconSearch, setIconSearch] = useState("");
+
     const [selectedIcon, setSelectedIcon] = useState(
         catDetails?.icon ?? ""
     );
 
     const router = useRouter();
+
+    const filteredIcons = categoryIcons.filter((icon) =>
+        formatIconName(icon)
+            .toLowerCase()
+            .includes(iconSearch.trim().toLowerCase())
+    );
 
     // Success toast only
     useEffect(() => {
@@ -97,6 +105,31 @@ export default function CategoryForm({
                     )}
                 </Field>
 
+                {/* Icon Search */}
+                <div className="relative mt-2">
+                    <Search
+                        size={18}
+                        className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+                    />
+
+                    <Input
+                        type="text"
+                        placeholder="Search icons..."
+                        value={iconSearch}
+                        onChange={(e) => setIconSearch(e.target.value)}
+                        className="h-11 border-border bg-background pl-10 pr-10 text-foreground"
+                    />
+
+                    {iconSearch && (
+                        <button
+                            type="button"
+                            onClick={() => setIconSearch("")}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-muted-foreground"
+                        >
+                            <X size={16} />
+                        </button>
+                    )}
+                </div>
                 {/* Category Icon */}
                 <Field>
                     <FieldLabel
@@ -105,6 +138,9 @@ export default function CategoryForm({
                     >
                         Icon
                     </FieldLabel>
+                     <p className="text-xs text-muted-foreground">
+                            {filteredIcons.length} of {categoryIcons.length} icons
+                        </p>
 
                     <input
                         type="hidden"
@@ -116,7 +152,7 @@ export default function CategoryForm({
                     {/* Scrollable Icon Picker */}
                     <div className="mt-2 max-h-[350px] overflow-y-auto rounded-lg border border-border bg-muted/20 p-3">
                         <div className="grid grid-cols-4 gap-3 sm:grid-cols-6">
-                            {categoryIcons.map((icon) => {
+                            {filteredIcons.map((icon) => {
                                 const isSelected = selectedIcon === icon;
 
                                 return (
@@ -138,7 +174,7 @@ export default function CategoryForm({
                                     >
                                         <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-md border border-border bg-white">
                                             <Image
-                                                src={`http://localhost:5000/api/v1/uploads/catIcons/${icon}`}
+                                                src={`${process.env.NEXT_PUBLIC_API_BASE_URL}/uploads/catIcons/${icon}`}
                                                 alt={formatIconName(icon)}
                                                 width={24}
                                                 height={24}

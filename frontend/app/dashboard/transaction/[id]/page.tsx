@@ -116,7 +116,7 @@ export default async function TransactionDetailsPage({
                         {transaction.category?.icon && (
                             <div className="flex h-10 w-10 items-center justify-center rounded-md bg-white dark:bg-white border border-1 dark:border-gray-300">
                                 <Image
-                                    src={`http://localhost:5000/api/v1/uploads/catIcons/${transaction.category.icon}`}
+                                    src={`${process.env.NEXT_PUBLIC_API_BASE_URL}/uploads/catIcons/${transaction.category.icon}`}
                                     alt={transaction.category.name}
                                     width={24}
                                     height={24}
@@ -154,7 +154,7 @@ export default async function TransactionDetailsPage({
 
                 {transaction.image ? (
                     <Image
-                        src={`http://localhost:5000/api/v1/uploads/transaction/${transaction.image}`}
+                        src={`${process.env.NEXT_PUBLIC_API_BASE_URL}/uploads/transaction/${transaction.image}`}
                         alt="Transaction receipt"
                         width={800}
                         height={600}
