@@ -103,15 +103,16 @@ export default function DashboardHeader({user}: {user: User}) {
             </DropdownMenuTrigger>
             <DropdownMenuContent>
               <DropdownMenuItem asChild>
-                  <button
-                      type="button"
-                      onClick={() => void logout()}
-                      className="flex w-full cursor-pointer items-center gap-2 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30"
-                  >
-                      <LogOut size={16} />
-                      Logout
-                  </button>
-              </DropdownMenuItem>
+                <form action={logout} className="w-full">
+                    <button
+                        type="submit"
+                        className="flex w-full cursor-pointer items-center gap-2 text-red-600 dark:text-red-400"
+                    >
+                        <LogOut size={16} />
+                        Logout
+                    </button>
+                </form>
+            </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>

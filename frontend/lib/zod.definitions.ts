@@ -25,7 +25,7 @@ export const AddTransactionSchema = z.object({
     note: z.string().optional(),
     type: z.enum(["INCOME", "EXPENSE"]),
     categoryId: z.string().min(1, "Category is required"),
-    date: z.coerce.date({ message: "Invalid date" }),
+    date: z.iso.date(),
     image: z.instanceof(Blob).optional().refine((file) => !file || file.size <= MAX_IMAGE_SIZE, "Image must be less than 1MB")
 });
 

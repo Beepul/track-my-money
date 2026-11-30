@@ -4,52 +4,54 @@ import prisma from "../config/prisma.client";
 import path from "path";
 import { promises as fs } from 'fs';
 
-const addCategory = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
-    const {name, icon} = req.body 
-    console.log({name,icon})
-    const currentUser = req.userInfo
+import { validateCategoryIcon } from "../utils/validateCategoryIcon";
 
+const addCategory = catchAsync(async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+) => {
+    const { name, icon } = req.body;
+    const currentUser = req.userInfo;
+
+    const normalizedName = name.toLowerCase().trim();
+
+    // Check whether the category already exists
     const isExisting = await prisma.category.findUnique({
         where: {
             name_userId: {
-                name: name.toLowerCase().trim(),
-                userId: currentUser?.id! 
-            }
-        }
-    })
+                name: normalizedName,
+                userId: currentUser?.id!,
+            },
+        },
+    });
 
-    if(isExisting){
+    if (isExisting) {
         throw {
-            message: `You already have category with name "${name.trim()}"`,
-            status: 409
-        }
+            message: `You already have a category with name "${name.trim()}"`,
+            status: 409,
+        };
     }
 
-    const iconPath = path.join(__dirname, '..', '..', 'uploads', 'catIcons', icon.trim())
+    // Validate the selected category icon
+    const validIcon = await validateCategoryIcon(icon);
 
-    try {
-        await fs.access(iconPath, fs.constants.F_OK)
-    } catch (error) {
-        throw {
-            message: "Category image does not exist on server",
-            status: 400
-        }
-    }
-
+    // Create the category
     const category = await prisma.category.create({
         data: {
-            icon: icon.trim(),
-            name: name.toLowerCase().trim(),
-            userId: currentUser?.id!
-        }
-    })
+            name: normalizedName,
+            icon: validIcon,
+            userId: currentUser?.id!,
+        },
+    });
 
-    res.status(200).json({
-        message: 'Category created sucessfully',
+    return res.status(201).json({
+        message: "Category created successfully",
         result: category,
-        meta: null
-    })
-})
+        meta: null,
+    });
+});
+
 
 const getAllCategory = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
     const currentUser = req.userInfo
@@ -129,57 +131,79 @@ const deleteCategory = catchAsync(async (
 
 
 
-const editCategory = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
-    const currentUser = req.userInfo
-    const {id} = req.params
-    const {name, icon} = req.body
+const editCategory = catchAsync(async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+) => {
+    const currentUser = req.userInfo;
+    const { id } = req.params;
+    const { name, icon } = req.body;
 
+    const normalizedName = name.toLowerCase().trim();
+
+    // 1. Check whether category exists
     const category = await prisma.category.findUnique({
         where: {
-            id
-        }
-    })
+            id,
+        },
+    });
 
-    if(!category){
+    if (!category) {
         throw {
-            message: 'Category with provided id doesnot exist',
-            status: 400
-        }
+            message: "Category with provided ID does not exist",
+            status: 404,
+        };
     }
 
-    if(category?.userId !== currentUser?.id){
+    // 2. Check category ownership
+    if (category.userId !== currentUser?.id) {
         throw {
             message: "You can only edit categories that you have created",
-            status: 400
-        }
-    } 
-
-    const iconPath = path.join(__dirname, '..', '..', 'uploads', 'catIcons', icon.trim())
-
-    try {
-        await fs.access(iconPath, fs.constants.F_OK)
-    } catch (error) {
-        throw {
-            message: "Category image does not exist on server",
-            status: 400
-        }
+            status: 403,
+        };
     }
 
+    // 3. Check duplicate category name
+    const existingCategory = await prisma.category.findUnique({
+        where: {
+            name_userId: {
+                name: normalizedName,
+                userId: currentUser.id,
+            },
+        },
+    });
+
+    if (existingCategory && existingCategory.id !== id) {
+        throw {
+            message: `You already have a category with name "${name.trim()}"`,
+            status: 409,
+        };
+    }
+
+    // 4. Validate selected icon
+    const validIcon = await validateCategoryIcon(icon);
+
+    // 5. Update category
     const updatedCategory = await prisma.category.update({
         where: {
-            id
-        }, data: {
-            icon: icon.trim(),
-            name: name.toLowerCase().trim(),
-        }
-    })
+            id,
+            userId: currentUser.id,
+        },
+        data: {
+            name: normalizedName,
+            icon: validIcon,
+        },
+    });
 
-    res.status(200).json({
-        message: 'Category updated successfully',
+    // 6. Return updated category
+    return res.status(200).json({
+        message: "Category updated successfully",
         result: updatedCategory,
-        meta: null
-    })
-})
+        meta: null,
+    });
+});
+
 
 const getCategoryById = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
     const {id} = req.params
@@ -210,29 +234,40 @@ const getCategoryById = catchAsync(async (req: Request, res: Response, next: Nex
     })
 })
 
-const getIconList = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
-    console.log("hellooo")
-    const iconsPath = path.join(__dirname, '..', '..', 'uploads', 'catIcons')
-    console.log(iconsPath)
 
-    try{
-        const files = await fs.readdir(iconsPath)
+const getIconList = catchAsync(async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+) => {
+    const iconsPath = path.join(
+        __dirname,
+        "..",
+        "..",
+        "uploads",
+        "catIcons"
+    );
 
-        console.log(files)
+    try {
+        const files = await fs.readdir(iconsPath);
 
-        res.status(200).json({
-            result: files, 
-            message: 'All category icons available on server',
-            meta: null
-        })
+        const icons = files
+            .filter((file) => file.toLowerCase().endsWith(".svg"))
+            .sort();
 
-    }catch (error: any) {
+        return res.status(200).json({
+            result: icons,
+            message: "All category icons available on server",
+            meta: null,
+        });
+    } catch {
         throw {
-            message: error.message || 'Error fetching icon list',
-            status: 400
-        }
+            message: "Error fetching category icons",
+            status: 500,
+        };
     }
-})
+});
+
 
 
 

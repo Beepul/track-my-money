@@ -99,8 +99,10 @@ type FilterState = {
   message?: string;
 };
 
-export async function applyFilterActions (prevState: FilterState,formData: FormData): Promise<FilterState>  {
-
+export async function applyFilterActions(
+    prevState: FilterState,
+    formData: FormData
+): Promise<FilterState> {
     const filters = {
         type: String(formData.get("type") || "all"),
         categoryId: String(formData.get("category") || "all"),
@@ -108,16 +110,87 @@ export async function applyFilterActions (prevState: FilterState,formData: FormD
         tdate: String(formData.get("tdate") || ""),
     };
 
+    // Validate date format and actual calendar dates
+    const isValidDate = (date: string) => {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+            return false;
+        }
+
+        const parsed = new Date(`${date}T00:00:00.000Z`);
+
+        return (
+            !Number.isNaN(parsed.getTime()) &&
+            parsed.toISOString().slice(0, 10) === date
+        );
+    };
+
+    if (filters.fdate && !isValidDate(filters.fdate)) {
+        return {
+            success: false,
+            message: "Please select a valid From Date.",
+        };
+    }
+
+    if (filters.tdate && !isValidDate(filters.tdate)) {
+        return {
+            success: false,
+            message: "Please select a valid To Date.",
+        };
+    }
+
+    // Today's date in Australia/Brisbane
+    const todayParts = new Intl.DateTimeFormat("en-AU", {
+        timeZone: "Australia/Brisbane",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+    }).formatToParts(new Date());
+
+    const getPart = (type: string) =>
+        todayParts.find((part) => part.type === type)?.value || "";
+
+    const today = `${getPart("year")}-${getPart("month")}-${getPart("day")}`;
+
+    // Prevent future dates
+    if (
+        (filters.fdate && filters.fdate > today) ||
+        (filters.tdate && filters.tdate > today)
+    ) {
+        return {
+            success: false,
+            message: "Filter dates cannot be in the future.",
+        };
+    }
+
+    // Validate date range
+    if (
+        filters.fdate &&
+        filters.tdate &&
+        filters.fdate > filters.tdate
+    ) {
+        return {
+            success: false,
+            message: "From Date cannot be later than To Date.",
+        };
+    }
+
+    // Save valid filters
     const cookieStore = await cookies();
 
-    cookieStore.set("T2M_TRANSACTION_FILTERS", JSON.stringify(filters), {
-        httpOnly: true,
-        path: "/",
-        maxAge: 60 * 60,
-    });
+    cookieStore.set(
+        "T2M_TRANSACTION_FILTERS",
+        JSON.stringify(filters),
+        {
+            httpOnly: true,
+            path: "/",
+            maxAge: 60 * 60,
+            sameSite: "lax",
+            secure: process.env.NODE_ENV === "production",
+        }
+    );
+
     redirect("/dashboard/transaction?page=1&limit=5");
 }
-
 
 export async function resetFilterActions() {
     const cookieStore = await cookies();

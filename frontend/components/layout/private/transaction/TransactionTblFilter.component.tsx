@@ -1,6 +1,12 @@
 
 "use client";
 
+import { useActionState, useState, useTransition } from "react";
+import {
+    applyFilterActions,
+    resetFilterActions,
+} from "@/app/dashboard/transaction/actions";
+
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -10,12 +16,8 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
-import { useActionState, useState, useTransition } from "react";
-import {
-    applyFilterActions,
-    resetFilterActions,
-} from "@/app/dashboard/transaction/actions";
-import { Input } from "@/components/ui/input";
+
+import DatePickerInput from "@/components/layout/public/DatePickerInput.component";
 import { Filter, RotateCcw } from "lucide-react";
 
 type TransactionFilterProps = {
@@ -48,18 +50,26 @@ export default function TransactionTblFilter({
 
     const [transition, startTransition] = useTransition();
 
-    const [type, setType] = useState<"all" | "INCOME" | "EXPENSE">(
-        filters?.type || "all"
-    );
+    const [type, setType] = useState<
+        "all" | "INCOME" | "EXPENSE"
+    >(filters?.type || "all");
 
     const [categoryId, setCategoryId] = useState(
         filters?.categoryId || "all"
     );
 
-    const [date, setDate] = useState({
-        fdate: filters?.fdate || "",
-        tdate: filters?.tdate || "",
-    });
+    // Used to reset both DatePickerInput components
+    const [resetKey, setResetKey] = useState(0);
+
+    const handleReset = () => {
+        setType("all");
+        setCategoryId("all");
+        setResetKey((prev) => prev + 1);
+
+        startTransition(async () => {
+            await resetFilterActions();
+        });
+    };
 
     return (
         <form action={action}>
@@ -75,21 +85,33 @@ export default function TransactionTblFilter({
                         <Select
                             value={type}
                             onValueChange={(value) =>
-                                setType(value as "all" | "INCOME" | "EXPENSE")
+                                setType(
+                                    value as "all" | "INCOME" | "EXPENSE"
+                                )
                             }
                         >
-                            <SelectTrigger className="py-[22px] bg-background border-border w-full">
+                            <SelectTrigger className="w-full border-border bg-background py-[22px]">
                                 <SelectValue placeholder="All Types" />
                             </SelectTrigger>
 
                             <SelectContent>
-                                <SelectItem value="all">All Types</SelectItem>
-                                <SelectItem value="INCOME">Income</SelectItem>
-                                <SelectItem value="EXPENSE">Expense</SelectItem>
+                                <SelectItem value="all">
+                                    All Types
+                                </SelectItem>
+                                <SelectItem value="INCOME">
+                                    Income
+                                </SelectItem>
+                                <SelectItem value="EXPENSE">
+                                    Expense
+                                </SelectItem>
                             </SelectContent>
                         </Select>
 
-                        <input type="hidden" name="type" value={type} />
+                        <input
+                            type="hidden"
+                            name="type"
+                            value={type}
+                        />
                     </div>
 
                     {/* Category */}
@@ -102,12 +124,14 @@ export default function TransactionTblFilter({
                             value={categoryId}
                             onValueChange={setCategoryId}
                         >
-                            <SelectTrigger className="py-[22px] bg-background border-border w-full">
+                            <SelectTrigger className="w-full border-border bg-background py-[22px]">
                                 <SelectValue placeholder="All Categories" />
                             </SelectTrigger>
 
                             <SelectContent>
-                                <SelectItem value="all">All Categories</SelectItem>
+                                <SelectItem value="all">
+                                    All Categories
+                                </SelectItem>
 
                                 {categoryList.map((cat) => (
                                     <SelectItem
@@ -129,87 +153,69 @@ export default function TransactionTblFilter({
                     </div>
 
                     {/* From Date */}
-                    <div>
-                        <Label
-                            className="mb-2 inline-block text-sm text-t2m-text-secondary"
-                            htmlFor="fdate"
-                        >
-                            From Date
-                        </Label>
-
-                        <Input
-                            type="date"
-                            name="fdate"
-                            id="fdate"
-                            value={date.fdate}
-                            onChange={(e) =>
-                                setDate((prev) => ({
-                                    ...prev,
-                                    fdate: e.target.value,
-                                }))
-                            }
-                            className="h-11 bg-background border-border text-foreground"
-                        />
-                    </div>
+                    <DatePickerInput
+                        key={`from-${resetKey}`}
+                        label="From Date"
+                        id="fdate"
+                        name="fdate"
+                        defaultDate={
+                            resetKey === 0
+                                ? filters?.fdate
+                                : undefined
+                        }
+                        allowEmpty
+                    />
 
                     {/* To Date */}
-                    <div>
-                        <Label
-                            className="mb-2 inline-block text-sm text-t2m-text-secondary"
-                            htmlFor="tdate"
-                        >
-                            To Date
-                        </Label>
-
-                        <Input
-                            type="date"
-                            name="tdate"
-                            id="tdate"
-                            value={date.tdate}
-                            onChange={(e) =>
-                                setDate((prev) => ({
-                                    ...prev,
-                                    tdate: e.target.value,
-                                }))
-                            }
-                            className="h-11 bg-background border-border text-foreground"
-                        />
-                    </div>
+                    <DatePickerInput
+                        key={`to-${resetKey}`}
+                        label="To Date"
+                        id="tdate"
+                        name="tdate"
+                        defaultDate={
+                            resetKey === 0
+                                ? filters?.tdate
+                                : undefined
+                        }
+                        allowEmpty
+                    />
 
                     {/* Actions */}
                     <div className="flex items-end gap-2">
                         <Button
                             type="submit"
-                            disabled={isPending}
-                            className="h-11 flex-1 cursor-pointer bg-t2m-primary text-white dark:text-slate-900 hover:bg-t2m-secondary disabled:opacity-50"
+                            disabled={isPending || transition}
+                            className="h-11 flex-1 cursor-pointer bg-t2m-primary text-white hover:bg-t2m-secondary disabled:opacity-50 dark:text-slate-900"
                         >
                             <Filter size={15} />
-                            {isPending ? "Applying..." : "Apply"}
+                            {isPending
+                                ? "Applying..."
+                                : "Apply"}
                         </Button>
 
                         <Button
                             type="button"
                             variant="outline"
-                            className="h-11 flex-1 cursor-pointer bg-background border-border text-foreground hover:bg-accent hover:text-accent-foreground"
-                            disabled={transition}
-                            onClick={() => {
-                                setType("all");
-                                setCategoryId("all");
-                                setDate({
-                                    fdate: "",
-                                    tdate: "",
-                                });
-
-                                startTransition(() => {
-                                    resetFilterActions();
-                                });
-                            }}
+                            disabled={isPending || transition}
+                            onClick={handleReset}
+                            className="h-11 flex-1 cursor-pointer border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground"
                         >
                             <RotateCcw size={15} />
-                            {transition ? "Clearing..." : "Reset"}
+                            {transition
+                                ? "Clearing..."
+                                : "Reset"}
                         </Button>
                     </div>
                 </div>
+
+                {!state.success && state.message && (
+                    <p
+                        role="alert"
+                        className="mt-3 text-sm text-red-500 dark:text-red-400"
+                    >
+                        {state.message}
+                    </p>
+                )}
             </div>
         </form>
     );

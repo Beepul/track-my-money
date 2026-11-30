@@ -8,6 +8,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { formatIconName } from "@/lib/utils";
 import { Tags } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -80,7 +81,7 @@ export default function CategoryForm({
                         name="name"
                         id="name"
                         placeholder="Enter category name"
-                        required
+                        required    
                         className="py-6 bg-background border-border text-foreground placeholder:text-muted-foreground"
                         defaultValue={
                             state.data?.name ||
@@ -112,54 +113,53 @@ export default function CategoryForm({
                         value={selectedIcon}
                     />
 
-                    <div className="grid grid-cols-4 sm:grid-cols-6 gap-3 mt-2">
-                        {categoryIcons.map((icon) => {
-                            const isSelected = selectedIcon === icon;
+                    {/* Scrollable Icon Picker */}
+                    <div className="mt-2 max-h-[350px] overflow-y-auto rounded-lg border border-border bg-muted/20 p-3">
+                        <div className="grid grid-cols-4 gap-3 sm:grid-cols-6">
+                            {categoryIcons.map((icon) => {
+                                const isSelected = selectedIcon === icon;
 
-                            return (
-                                <button
-                                    type="button"
-                                    key={icon}
-                                    onClick={() => setSelectedIcon(icon)}
-                                    aria-pressed={isSelected}
-                                    className={`
-                                        border rounded-md p-3
-                                        flex flex-col items-center justify-center gap-1
-                                        cursor-pointer transition-colors duration-200
-                                        text-foreground
-                                        ${
-                                            isSelected
-                                                ? "border-t2m-primary bg-t2m-bg-primary ring-1 ring-t2m-primary"
-                                                : "border-border bg-background hover:bg-accent hover:border-t2m-primary/50"
-                                        }
-                                    `}
-                                >
-                                    <div className="flex h-10 w-10 items-center justify-center rounded-md bg-white dark:bg-white mb-2 border border-1 dark:border-gray-300">
-                                        <Image
-                                            src={`http://localhost:5000/api/v1/uploads/catIcons/${icon}`}
-                                            alt={icon.replace(".svg", "")}
-                                            width={24}
-                                            height={24}
-                                            unoptimized
-                                            className="h-6 w-6 object-contain"
-                                        />
-                                    </div>
-
-                                    <span
+                                return (
+                                    <button
+                                        type="button"
+                                        key={icon}
+                                        onClick={() => setSelectedIcon(icon)}
+                                        aria-pressed={isSelected}
                                         className={`
-                                            text-[11px] text-center break-all
+                                            flex flex-col items-center justify-center gap-1
+                                            rounded-md border p-3 cursor-pointer
+                                            transition-colors duration-200
                                             ${
                                                 isSelected
-                                                    ? "text-t2m-primary font-medium"
-                                                    : "text-muted-foreground"
+                                                    ? "border-t2m-primary bg-t2m-bg-primary ring-1 ring-t2m-primary"
+                                                    : "border-border bg-background hover:bg-accent hover:border-t2m-primary/50"
                                             }
                                         `}
                                     >
-                                        {icon.replace(".svg", "")}
-                                    </span>
-                                </button>
-                            );
-                        })}
+                                        <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-md border border-border bg-white">
+                                            <Image
+                                                src={`http://localhost:5000/api/v1/uploads/catIcons/${icon}`}
+                                                alt={formatIconName(icon)}
+                                                width={24}
+                                                height={24}
+                                                unoptimized
+                                                className="h-6 w-6 object-contain"
+                                            />
+                                        </div>
+
+                                        <span
+                                            className={`text-center text-[11px] break-words ${
+                                                isSelected
+                                                    ? "font-medium text-t2m-primary"
+                                                    : "text-muted-foreground"
+                                            }`}
+                                        >
+                                            {formatIconName(icon)}
+                                        </span>
+                                    </button>
+                                );
+                            })}
+                        </div>
                     </div>
 
                     {state.errors?.icon && (

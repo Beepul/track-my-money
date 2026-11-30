@@ -8,7 +8,7 @@ export type AddTransactionPayload = {
     note?: string; 
     type: "INCOME" | "EXPENSE";
     categoryId: string;
-    date: Date,
+    date: string,
     image?: Blob
 }
 type AddTransactionReturn = {
@@ -29,7 +29,7 @@ export async function AddTransactionApi(payload: AddTransactionPayload): Promise
     formData.append("amount", String(payload.amount));
     formData.append("type", payload.type);
     formData.append("categoryId", payload.categoryId);
-    formData.append("date", payload.date.toISOString());
+    formData.append("date", payload.date);
 
     if (payload.note) {
     formData.append("note", payload.note);
@@ -150,7 +150,7 @@ export async function UpdateTransactionApi(payload: AddTransactionPayload, id: s
     formData.append("amount", String(payload.amount));
     formData.append("type", payload.type);
     formData.append("categoryId", payload.categoryId);
-    formData.append("date", payload.date.toISOString());
+    formData.append("date", payload.date);
 
     if (payload.note) {
         formData.append("note", payload.note);

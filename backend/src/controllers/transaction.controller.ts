@@ -2,28 +2,39 @@ import { NextFunction, Request, Response } from "express";
 import catchAsync from "../utils/catchAsync";
 import prisma from "../config/prisma.client";
 
-const addTransaction = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
-    const { title, amount, note, type, categoryId, date } = req.body
+import { validateTransactionDate } from "../utils/validateTransactionDate";
 
-    const currentUser = req.userInfo
+const addTransaction = catchAsync(async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+) => {
+    const { title, amount, note, type, categoryId, date } = req.body;
+
+    const currentUser = req.userInfo;
     const image = req.file?.filename || null;
 
+    // Validate transaction date
+    const validDate = validateTransactionDate(date);
+
+    // Validate category ownership
     const category = await prisma.category.findUnique({
         where: {
             id_userId: {
                 id: categoryId,
-                userId: currentUser?.id!
-            }
-        }
-    })
+                userId: currentUser?.id!,
+            },
+        },
+    });
 
     if (!category) {
         throw {
-            message: 'Please provide valid category id',
-            status: 400
-        }
+            message: "Please provide a valid category ID.",
+            status: 400,
+        };
     }
 
+    // Create transaction
     const transaction = await prisma.transaction.create({
         data: {
             amount: parseFloat(amount),
@@ -32,17 +43,18 @@ const addTransaction = catchAsync(async (req: Request, res: Response, next: Next
             categoryId,
             note: note ? note.trim() : null,
             userId: currentUser?.id!,
-            date: date.trim(),
-            image
-        }
-    })
+            date: new Date(`${validDate}T00:00:00.000Z`),
+            image,
+        },
+    });
 
-    res.status(200).json({
+    return res.status(201).json({
         result: transaction,
         meta: null,
-        message: 'Transaction created successfully'
-    })
-})
+        message: "Transaction created successfully",
+    });
+});
+
 
 const getAllTransaction = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
 
@@ -184,66 +196,93 @@ const getTransactionById = catchAsync(async (req: Request, res: Response, next: 
     })
 })
 
-const editTransaction = catchAsync(async (req: Request, res: Response, next: NextFunction) => {
-    const {id} = req.params
-    const currentUser = req.userInfo
+
+const editTransaction = catchAsync(async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+) => {
+    const { id } = req.params;
+    const currentUser = req.userInfo;
     const image = req.file?.filename || null;
 
+    // 1. Check whether transaction exists and belongs to user
     const transaction = await prisma.transaction.findUnique({
         where: {
             id_userId: {
                 id,
-                userId: currentUser?.id!
-            }
-        }
-    })
+                userId: currentUser?.id!,
+            },
+        },
+    });
 
-    if(!transaction) {
+    if (!transaction) {
         throw {
-            message: `Transaction with id ${id} doesnot exist`,
-            status: 400
-        }
+            message: `Transaction with ID ${id} does not exist`,
+            status: 404,
+        };
     }
 
-    const {title, amount, type, note, categoryId, date} = req.body
+    const {
+        title,
+        amount,
+        type,
+        note,
+        categoryId,
+        date,
+    } = req.body;
 
+    // 2. Validate date (today or past only)
+    const validDate = validateTransactionDate(date);
+
+    // 3. Check category ownership
     const category = await prisma.category.findUnique({
         where: {
             id_userId: {
                 id: categoryId.trim(),
-                userId: currentUser?.id!
-            }
-        }
-    })
+                userId: currentUser?.id!,
+            },
+        },
+    });
 
-    if(!category) {
+    if (!category) {
         throw {
-            message: `Category with id ${categoryId.trim()} doesnot exist`,
-            status: 400
-        }
+            message: `Category with ID ${categoryId.trim()} does not exist`,
+            status: 400,
+        };
     }
 
+    // 4. Update transaction
     const editedTransaction = await prisma.transaction.update({
         where: {
-            id
+            id,
+            userId: currentUser?.id!,
         },
         data: {
             title: title.trim(),
-            amount: Number(amount), 
+            amount: Number(amount),
             type,
-            note: note ? note.trim() : transaction.note,
+            note: note !== undefined
+                ? note.trim() || null
+                : transaction.note,
             categoryId: categoryId.trim(),
-            date: date.trim(),
-            image: image ? image : transaction.image
-        }
-    })
 
-    res.status(200).json({
+            // Convert YYYY-MM-DD to Prisma DateTime
+            date: new Date(`${validDate}T00:00:00.000Z`),
+
+            // Preserve existing receipt if no new image uploaded
+            image: image || transaction.image,
+        },
+    });
+
+    return res.status(200).json({
         result: editedTransaction,
         meta: null,
-        message: 'Transaction updated successfully'
-    })
-})
+        message: "Transaction updated successfully",
+    });
+});
+
+
 
 export {
     addTransaction,

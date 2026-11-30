@@ -16,6 +16,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 import DeleteCategoryDialog from "./DeleteCategoryDialog.component";
+import { formatIconName } from "@/lib/utils";
 
 type Category = {
     id: string;
